@@ -67,3 +67,16 @@ func TestSchema_Build_PassesDirectives(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "auth", def.Name)
 }
+
+func TestSchema_Clone_IncludesDirectives(t *testing.T) {
+	schema := NewSchema()
+	handler := &mockDirectiveHandler{}
+
+	schema.Directive("auth", handler, []DirectiveLocation{DirectiveLocationField})
+
+	cloned := schema.Clone()
+
+	assert.Len(t, cloned.directives, 1)
+	assert.Equal(t, "auth", cloned.directives["auth"].Name)
+	assert.Equal(t, handler, cloned.directives["auth"].Handler)
+}

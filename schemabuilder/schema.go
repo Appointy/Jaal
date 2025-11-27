@@ -256,6 +256,7 @@ func (s *Schema) Clone() *Schema {
 		objects:      make(map[string]*Object, len(s.objects)),
 		inputObjects: make(map[string]*InputObject, len(s.inputObjects)),
 		enumTypes:    make(map[reflect.Type]*EnumMapping, len(s.enumTypes)),
+		directives:   make(map[string]*DirectiveDefinition, len(s.directives)),
 	}
 
 	for key, value := range s.objects {
@@ -268,6 +269,14 @@ func (s *Schema) Clone() *Schema {
 
 	for key, value := range s.enumTypes {
 		copy.enumTypes[key] = copyEnumMappings(value)
+	}
+
+	for key, value := range s.directives {
+		copy.directives[key] = &DirectiveDefinition{
+			Name:      value.Name,
+			Locations: value.Locations,
+			Handler:   value.Handler,
+		}
 	}
 
 	return &copy
