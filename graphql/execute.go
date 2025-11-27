@@ -180,6 +180,13 @@ func (e *Executor) executeObject(ctx context.Context, typ *Object, source interf
 }
 
 func (e *Executor) resolveAndExecute(ctx context.Context, field *Field, source interface{}, selection *Selection) (interface{}, error) {
+	// Execute BeforeResolve directives
+	var err error
+	ctx, err = e.executeBeforeDirectives(ctx, field, selection)
+	if err != nil {
+		return nil, err
+	}
+
 	value, err := safeExecuteResolver(ctx, field, source, selection.Args, selection.SelectionSet)
 	if err != nil {
 		return nil, err
@@ -195,7 +202,19 @@ func (e *Executor) resolveAndExecute(ctx context.Context, field *Field, source i
 		}, nil
 	}
 
-	return e.execute(ctx, field.Type, value, selection.SelectionSet)
+	// Execute type resolution
+	resolved, err := e.execute(ctx, field.Type, value, selection.SelectionSet)
+	if err != nil {
+		return nil, err
+	}
+
+	// Execute AfterResolve directives
+	resolved, err = e.executeAfterDirectives(ctx, field, selection, resolved)
+	if err != nil {
+		return nil, err
+	}
+
+	return resolved, nil
 }
 
 func safeExecuteResolver(ctx context.Context, field *Field, source, args interface{}, selectionSet *SelectionSet) (result interface{}, err error) {

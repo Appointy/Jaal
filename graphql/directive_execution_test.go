@@ -120,3 +120,68 @@ func TestExecuteAfterDirectives_TransformsResult(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "transformed", result)
 }
+
+func TestResolveAndExecute_WithDirectives(t *testing.T) {
+	handler := &testDirectiveHandler{}
+	field := &Field{
+		Resolve: func(ctx context.Context, source, args interface{}, selectionSet *SelectionSet) (interface{}, error) {
+			return "resolved", nil
+		},
+		Type: &Scalar{Type: "string"},
+		ParseArguments: func(json interface{}) (interface{}, error) {
+			return nil, nil
+		},
+		Directives: []*RuntimeDirective{
+			{Name: "test", Args: map[string]interface{}{}, Handler: handler},
+		},
+	}
+
+	selection := &Selection{
+		Name:  "testField",
+		Alias: "testField",
+		Args:  nil,
+		SelectionSet: nil,
+	}
+
+	e := &Executor{}
+	result, err := e.resolveAndExecute(context.Background(), field, nil, selection)
+
+	assert.NoError(t, err)
+	assert.True(t, handler.beforeCalled, "BeforeResolve should be called")
+	assert.True(t, handler.afterCalled, "AfterResolve should be called")
+	assert.Equal(t, "resolved", result)
+}
+
+func TestResolveAndExecute_DirectiveError_SkipsResolver(t *testing.T) {
+	resolverCalled := false
+	handler := &testDirectiveHandler{beforeErr: errors.New("unauthorized")}
+
+	field := &Field{
+		Resolve: func(ctx context.Context, source, args interface{}, selectionSet *SelectionSet) (interface{}, error) {
+			resolverCalled = true
+			return "resolved", nil
+		},
+		Type: &Scalar{Type: "string"},
+		ParseArguments: func(json interface{}) (interface{}, error) {
+			return nil, nil
+		},
+		Directives: []*RuntimeDirective{
+			{Name: "auth", Args: map[string]interface{}{}, Handler: handler},
+		},
+	}
+
+	selection := &Selection{
+		Name:  "testField",
+		Alias: "testField",
+		Args:  nil,
+		SelectionSet: nil,
+	}
+
+	e := &Executor{}
+	result, err := e.resolveAndExecute(context.Background(), field, nil, selection)
+
+	assert.Error(t, err)
+	assert.Equal(t, "unauthorized", err.Error())
+	assert.False(t, resolverCalled, "Resolver should not be called when directive fails")
+	assert.Nil(t, result)
+}
