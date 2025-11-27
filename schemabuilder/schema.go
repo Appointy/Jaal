@@ -14,6 +14,7 @@ type Schema struct {
 	objects      map[string]*Object
 	enumTypes    map[reflect.Type]*EnumMapping
 	inputObjects map[string]*InputObject
+	directives   map[string]*DirectiveDefinition
 }
 
 // NewSchema creates a new schema.
@@ -157,6 +158,21 @@ type Subscription struct {
 // graphql subscription functions we'd like to expose.
 func (s *Schema) Subscription() *Object {
 	return s.Object("Subscription", Subscription{})
+}
+
+// Directive registers a custom directive with the schema
+func (s *Schema) Directive(name string, handler DirectiveHandler, locations []DirectiveLocation) *DirectiveDefinition {
+	if s.directives == nil {
+		s.directives = make(map[string]*DirectiveDefinition)
+	}
+
+	def := &DirectiveDefinition{
+		Name:      name,
+		Handler:   handler,
+		Locations: locations,
+	}
+	s.directives[name] = def
+	return def
 }
 
 // Build takes the schema we have built on our Query, Mutation and Subscription starting points and builds a full graphql.Schema
