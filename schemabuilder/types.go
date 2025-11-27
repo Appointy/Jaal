@@ -47,6 +47,16 @@ type Methods map[string]*method
 type method struct {
 	MarkedNonNullable bool
 	Fn                interface{}
+	Directives        map[string]map[string]interface{} // Directives attached to this field
+}
+
+// Directive attaches a directive to this field
+func (m *method) Directive(name string, args map[string]interface{}) *method {
+	if m.Directives == nil {
+		m.Directives = make(map[string]map[string]interface{})
+	}
+	m.Directives[name] = args
+	return m
 }
 
 // EnumMapping is a representation of an enum that includes both the mapping and reverse mapping.
@@ -100,7 +110,7 @@ var unionType = reflect.TypeOf(Union{})
 //        userID, err := db.AddUser(ctx, args.FirstName, args.LastName)
 //        return userID, err
 //    })
-func (s *Object) FieldFunc(name string, f interface{}) {
+func (s *Object) FieldFunc(name string, f interface{}) *method {
 	if s.Methods == nil {
 		s.Methods = make(Methods)
 	}
@@ -111,6 +121,7 @@ func (s *Object) FieldFunc(name string, f interface{}) {
 		panic("duplicate method")
 	}
 	s.Methods[name] = m
+	return m
 }
 
 // FieldFunc is used to expose the fields of an input object and determine the method to fill it

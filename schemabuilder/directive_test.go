@@ -17,11 +17,11 @@ func TestDirectiveLocation_String(t *testing.T) {
 
 type mockDirectiveHandler struct{}
 
-func (m *mockDirectiveHandler) BeforeResolve(ctx context.Context, info DirectiveInfo) (context.Context, error) {
+func (m *mockDirectiveHandler) BeforeResolve(ctx context.Context, info map[string]interface{}) (context.Context, error) {
 	return ctx, nil
 }
 
-func (m *mockDirectiveHandler) AfterResolve(ctx context.Context, info DirectiveInfo, result interface{}) (interface{}, error) {
+func (m *mockDirectiveHandler) AfterResolve(ctx context.Context, info map[string]interface{}, result interface{}) (interface{}, error) {
 	return result, nil
 }
 

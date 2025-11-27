@@ -185,6 +185,7 @@ func (s *Schema) Build() (*graphql.Schema, error) {
 		enumMappings: s.enumTypes,
 		typeCache:    make(map[reflect.Type]cachedType, 0),
 		inputObjects: make(map[reflect.Type]*InputObject, 0),
+		directives:   s.directives,
 	}
 
 	for _, object := range s.objects {

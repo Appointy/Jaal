@@ -36,11 +36,13 @@ type DirectiveInfo struct {
 type DirectiveHandler interface {
 	// BeforeResolve executes before the field resolver
 	// Can modify context or return error to short-circuit
-	BeforeResolve(ctx context.Context, info DirectiveInfo) (context.Context, error)
+	// info contains: "name" (directive name), "args" (directive args), "fieldName" (field name)
+	BeforeResolve(ctx context.Context, info map[string]interface{}) (context.Context, error)
 
 	// AfterResolve executes after the field resolver
 	// Can transform the result or return error
-	AfterResolve(ctx context.Context, info DirectiveInfo, result interface{}) (interface{}, error)
+	// info contains: "name" (directive name), "args" (directive args), "fieldName" (field name)
+	AfterResolve(ctx context.Context, info map[string]interface{}, result interface{}) (interface{}, error)
 }
 
 // DirectiveDefinition holds a registered directive's metadata and handler

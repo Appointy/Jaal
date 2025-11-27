@@ -59,7 +59,7 @@ func (sb *schemaBuilder) buildFunctionAndFuncCtx(typ reflect.Type, m *method) (*
 		return nil, nil, err
 	}
 
-	return &graphql.Field{
+	field := &graphql.Field{
 		Resolve: func(ctx context.Context, source, funcRawArgs interface{}, selectionSet *graphql.SelectionSet) (interface{}, error) {
 			// Set up function arguments.
 			funcInputArgs := funcCtx.prepareResolveArgs(source, funcCtx.hasArgs, funcRawArgs, ctx, selectionSet)
@@ -84,7 +84,30 @@ func (sb *schemaBuilder) buildFunctionAndFuncCtx(typ reflect.Type, m *method) (*
 
 			return funcCtx.extractResultAndErr(funcOutputArgs, retType)
 		},
-	}, funcCtx, nil
+	}
+
+	// Attach directives to field
+	if m.Directives != nil && len(m.Directives) > 0 {
+		runtimeDirectives := make([]*graphql.RuntimeDirective, 0, len(m.Directives))
+		for directiveName, args := range m.Directives {
+			if sb.directives != nil {
+				if def, ok := sb.directives[directiveName]; ok {
+					runtimeDirectives = append(runtimeDirectives, &graphql.RuntimeDirective{
+						Name:    directiveName,
+						Args:    args,
+						Handler: def.Handler,
+					})
+				} else {
+					return nil, nil, fmt.Errorf("undefined directive: %s", directiveName)
+				}
+			} else {
+				return nil, nil, fmt.Errorf("undefined directive: %s", directiveName)
+			}
+		}
+		field.Directives = runtimeDirectives
+	}
+
+	return field, funcCtx, nil
 }
 
 // funcContext is used to parse the function signature in buildFunction.
