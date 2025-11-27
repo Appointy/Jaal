@@ -340,6 +340,82 @@ func shouldIncludeNode(directives []*Directive) (bool, error) {
 	return true, nil
 }
 
+// executeBeforeDirectives runs BeforeResolve for all directives on a field
+func (e *Executor) executeBeforeDirectives(ctx context.Context, field *Field, selection *Selection) (context.Context, error) {
+	if field.Directives == nil || len(field.Directives) == 0 {
+		return ctx, nil
+	}
+
+	for _, directive := range field.Directives {
+		if directive.Handler == nil {
+			continue
+		}
+
+		// Type assert to the handler interface
+		type beforeHandler interface {
+			BeforeResolve(ctx context.Context, info map[string]interface{}) (context.Context, error)
+		}
+
+		handler, ok := directive.Handler.(beforeHandler)
+		if !ok {
+			continue
+		}
+
+		info := map[string]interface{}{
+			"name":      directive.Name,
+			"args":      directive.Args,
+			"fieldName": selection.Name,
+		}
+
+		var err error
+		ctx, err = handler.BeforeResolve(ctx, info)
+		if err != nil {
+			return ctx, err
+		}
+	}
+
+	return ctx, nil
+}
+
+// executeAfterDirectives runs AfterResolve for all directives on a field (in reverse order)
+func (e *Executor) executeAfterDirectives(ctx context.Context, field *Field, selection *Selection, result interface{}) (interface{}, error) {
+	if field.Directives == nil || len(field.Directives) == 0 {
+		return result, nil
+	}
+
+	// Execute in reverse order
+	for i := len(field.Directives) - 1; i >= 0; i-- {
+		directive := field.Directives[i]
+		if directive.Handler == nil {
+			continue
+		}
+
+		// Type assert to the handler interface
+		type afterHandler interface {
+			AfterResolve(ctx context.Context, info map[string]interface{}, result interface{}) (interface{}, error)
+		}
+
+		handler, ok := directive.Handler.(afterHandler)
+		if !ok {
+			continue
+		}
+
+		info := map[string]interface{}{
+			"name":      directive.Name,
+			"args":      directive.Args,
+			"fieldName": selection.Name,
+		}
+
+		var err error
+		result, err = handler.AfterResolve(ctx, info, result)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return result, nil
+}
+
 func (e *Executor) lateExecution(ctx context.Context, response interface{}) error {
 	list, ok := response.([]interface{})
 	if ok {
