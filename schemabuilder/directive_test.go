@@ -47,3 +47,23 @@ func TestSchema_Directive_StoresInMap(t *testing.T) {
 	assert.Len(t, schema.directives, 1)
 	assert.NotNil(t, schema.directives["auth"])
 }
+
+func TestSchema_Build_PassesDirectives(t *testing.T) {
+	schema := NewSchema()
+	handler := &mockDirectiveHandler{}
+
+	schema.Directive("auth", handler, []DirectiveLocation{DirectiveLocationField})
+
+	query := schema.Query()
+	query.FieldFunc("test", func() string { return "hello" })
+
+	built, err := schema.Build()
+	assert.NoError(t, err)
+	assert.NotNil(t, built.Directives)
+	assert.Len(t, built.Directives, 1)
+
+	// Type assert to DirectiveDefinition
+	def, ok := built.Directives["auth"].(*DirectiveDefinition)
+	assert.True(t, ok)
+	assert.Equal(t, "auth", def.Name)
+}

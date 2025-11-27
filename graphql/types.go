@@ -160,6 +160,7 @@ type Schema struct {
 	Query        Type
 	Mutation     Type
 	Subscription Type
+	Directives   map[string]interface{} // use interface{} to avoid circular import
 }
 
 // SelectionSet represents a core GraphQL query

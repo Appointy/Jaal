@@ -225,10 +225,18 @@ func (s *Schema) Build() (*graphql.Schema, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	// Convert directives to interface{} map to avoid circular import
+	directives := make(map[string]interface{})
+	for name, def := range s.directives {
+		directives[name] = def
+	}
+
 	return &graphql.Schema{
 		Query:        queryTyp,
 		Mutation:     mutationTyp,
 		Subscription: subscriptionTyp,
+		Directives:   directives,
 	}, nil
 }
 
