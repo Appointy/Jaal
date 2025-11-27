@@ -151,6 +151,8 @@ type Field struct {
 
 	LazyExecution bool
 	LazyResolver  func(ctx context.Context, fun interface{}) (interface{}, error)
+
+	Directives []*RuntimeDirective
 }
 
 //Schema used to validate and resolve the queries
@@ -229,4 +231,11 @@ type FragmentSpread struct {
 type Directive struct {
 	Name string
 	Args interface{}
+}
+
+// RuntimeDirective represents a directive instance attached to a field with its handler
+type RuntimeDirective struct {
+	Name    string
+	Args    map[string]interface{}
+	Handler interface{} // DirectiveHandler interface (to avoid circular import)
 }
